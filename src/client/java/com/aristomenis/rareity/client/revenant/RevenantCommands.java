@@ -2,6 +2,7 @@ package com.aristomenis.rareity.client.revenant;
 
 import com.aristomenis.rareity.client.animation.AnimationManager;
 import com.aristomenis.rareity.client.animation.RevenantAnimation;
+import com.aristomenis.rareity.client.slayer.SlayerDropDetector;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -37,11 +38,29 @@ public final class RevenantCommands {
         return 1;
     }
 
-    public static LiteralArgumentBuilder<FabricClientCommandSource> tools() {
+    public static LiteralArgumentBuilder<FabricClientCommandSource> tools(AnimationManager manager) {
+        var replay = ClientCommands.literal("replay");
+        for (RevenantDrop drop : RevenantDrop.values()) {
+            replay.then(ClientCommands.literal(drop.command).executes(context -> {
+                context.getSource().sendFeedback(Component.literal(SlayerDropDetector.replay(manager, drop)));
+                return 1;
+            }));
+        }
+        var debug = ClientCommands.literal("debug");
+        debug.then(ClientCommands.literal("on").executes(context -> {
+            context.getSource().sendFeedback(Component.literal(SlayerDropDetector.debug(true)));
+            return 1;
+        }));
+        debug.then(ClientCommands.literal("off").executes(context -> {
+            context.getSource().sendFeedback(Component.literal(SlayerDropDetector.debug(false)));
+            return 1;
+        }));
         return ClientCommands.literal("revenant")
+                .then(replay)
+                .then(debug)
                 .then(ClientCommands.literal("status").executes(context -> {
                     context.getSource().sendFeedback(Component.literal(RevenantClip.status()
-                            + "; preview commands only; live drops not registered yet."));
+                            + "; " + SlayerDropDetector.status()));
                     return 1;
                 }))
                 .then(ClientCommands.literal("textures").executes(context -> {

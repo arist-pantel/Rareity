@@ -24,6 +24,7 @@ public class RareityClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		com.aristomenis.rareity.client.revenant.RevenantClip.initialize();
 		RodTextures.initialize();
 		FishingPrices.initialize();
 		CorpsePrices.initialize();

@@ -23,7 +23,7 @@ public final class AnimationManager {
     }
 
     public void play(DropAnimation animation) {
-        queue.clear();
+        clear();
         active = animation;
         active.start();
     }
@@ -35,8 +35,11 @@ public final class AnimationManager {
     }
 
     public void cancel(DropAnimation animation) {
-        if (active == animation) active = null;
-        queue.remove(animation);
+        if (active == animation) {
+            active.stop();
+            active = null;
+        }
+        if (queue.remove(animation)) animation.stop();
     }
 
     public boolean contains(DropAnimation animation) {
@@ -44,7 +47,9 @@ public final class AnimationManager {
     }
 
     private void clear() {
+        if (active != null) active.stop();
         active = null;
+        for (DropAnimation animation : queue) animation.stop();
         queue.clear();
     }
 
@@ -60,6 +65,7 @@ public final class AnimationManager {
         }
 
         if (active != null && active.isFinished()) {
+            active.stop();
             active = null;
         }
 

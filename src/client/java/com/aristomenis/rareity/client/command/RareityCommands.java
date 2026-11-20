@@ -107,7 +107,7 @@ public final class RareityCommands {
                                     .then(CorpseCommands.tools())
                                     .then(ScathaCommands.tools())
                                     .then(GhostCommands.tools())
-                                    .then(RevenantCommands.tools())
+                                    .then(RevenantCommands.tools(manager))
                                     .then(
                                             ClientCommands.literal("textures")
                                                     .executes(command -> {

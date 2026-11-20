@@ -9,4 +9,6 @@ public interface DropAnimation {
     void render(GuiGraphicsExtractor graphics);
 
     boolean isFinished();
+
+    default void stop() {}
 }

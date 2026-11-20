@@ -8,8 +8,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 public final class RevenantAnimation implements DropAnimation {
-    private static final int PANEL_WIDTH = 256;
-    private static final int BOTTOM_GAP = 65;
     private static final double INTRO_SPEED = 1.0;
     private static final double SMOKE_SECONDS = 3.0;
     private static final double REWARD_HOLD_SECONDS = 3.0;
@@ -19,7 +17,9 @@ public final class RevenantAnimation implements DropAnimation {
     private static final double END_AT = SHOT_AT + SMOKE_SECONDS + REWARD_HOLD_SECONDS;
 
     private final RevenantDrop drop;
-    private long startedNanos;
+    private long lastFrameNanos;
+    private double elapsed;
+    private RevenantClip.Player clip;
     private boolean shotPlayed;
 
     public RevenantAnimation() { this(RevenantDrop.HEART); }
@@ -30,35 +30,55 @@ public final class RevenantAnimation implements DropAnimation {
 
     @Override public void start() {
         RevenantRewards.warm(drop);
-        startedNanos = System.nanoTime();
+        stop();
+        clip = RevenantClip.begin();
+        lastFrameNanos = System.nanoTime();
+        elapsed = 0;
         shotPlayed = false;
     }
 
-    private double elapsedSeconds() {
-        return (System.nanoTime() - startedNanos) / 1_000_000_000.0;
+    @Override public void stop() {
+        if (clip != null) clip.close();
     }
 
-    @Override public boolean isFinished() { return elapsedSeconds() >= END_AT; }
+    @Override public boolean isFinished() {
+        return elapsed >= END_AT || (clip != null && clip.aborted());
+    }
 
     @Override public void render(GuiGraphicsExtractor graphics) {
-        double elapsed = elapsedSeconds();
+        if (clip == null || isFinished()) return;
+        long now = System.nanoTime();
+        double delta = Math.min(0.1, Math.max(0, (now - lastFrameNanos) / 1_000_000_000.0));
+        lastFrameNanos = now;
+        if (elapsed < RevenantClip.DURATION_SECONDS / INTRO_SPEED) {
+            clip.advance(delta * INTRO_SPEED);
+            if (clip.failed()) {
+                // A broken clip must not swallow a real reward.
+                elapsed = Math.max(elapsed, SHOT_AT + 0.55);
+                shotPlayed = true;
+            } else {
+                elapsed = clip.seconds() / INTRO_SPEED;
+            }
+        } else {
+            elapsed += delta;
+        }
         if (elapsed >= END_AT) return;
 
-        double scale = Math.min(1.0, Math.min(
-                Math.max(1, graphics.guiWidth() - 16) / (double) PANEL_WIDTH,
-                Math.max(1, graphics.guiHeight() - BOTTOM_GAP - 8)
-                        / (PANEL_WIDTH * 9.0 / 16.0)));
-        int width = Math.max(1, (int) Math.round(PANEL_WIDTH * scale));
-        int height = Math.max(1, (int) Math.round(width * 9.0 / 16.0));
+        // Cover the full screen, preserving aspect ratio (crop edges on other ratios).
+        double videoScale = Math.max(graphics.guiWidth() / (double) RevenantClip.FRAME_WIDTH,
+                graphics.guiHeight() / (double) RevenantClip.FRAME_HEIGHT);
+        int width = Math.max(1, (int) Math.ceil(RevenantClip.FRAME_WIDTH * videoScale));
+        int height = Math.max(1, (int) Math.ceil(RevenantClip.FRAME_HEIGHT * videoScale));
         int x = (graphics.guiWidth() - width) / 2;
-        int y = Math.max(4, graphics.guiHeight() - BOTTOM_GAP - height);
-        int centerX = x + width / 2;
-        int centerY = y + height / 2;
+        int y = (graphics.guiHeight() - height) / 2;
+        int centerX = graphics.guiWidth() / 2;
+        int centerY = graphics.guiHeight() / 2;
         double smokeAge = elapsed - SHOT_AT;
-        double clipTime = elapsed * INTRO_SPEED;
 
         if (smokeAge < 0.55) {
-            RevenantClip.render(graphics, clipTime, x, y, width, height);
+            clip.render(graphics, x, y, width, height);
+        } else {
+            clip.close();
         }
 
         if (!shotPlayed && smokeAge >= 0) {
@@ -75,7 +95,7 @@ public final class RevenantAnimation implements DropAnimation {
             double enter = smooth((smokeAge - 0.75) / 0.7);
             double fade = 1 - smooth((elapsed - END_AT + 0.4) / 0.4);
             int alpha = (int) (255 * enter * fade);
-            float iconScale = (float) (3.0 * scale * enter * fade);
+            float iconScale = (float) (3.0 * enter * fade);
             RevenantRewards.render(graphics, drop, centerX, centerY, iconScale);
             text(graphics, "RARE DROP!", centerX, centerY - 43,
                     (alpha << 24) | 0xFFAA00);
@@ -85,7 +105,7 @@ public final class RevenantAnimation implements DropAnimation {
 
         if (smokeAge >= 0) {
             RevenantSmoke.render(graphics, smokeAge, SMOKE_SECONDS, SMOKE_COUNT,
-                    centerX, y + height / 3);
+                    centerX, centerY - graphics.guiHeight() / 6);
         }
     }
 
