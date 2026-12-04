@@ -113,7 +113,6 @@ public final class FishingDropDetector {
                 message.getString()
         ) + "|" + color;
 
-        // Ignore immediately repeated identical notifications.
         if (fingerprint.equals(lastFingerprint)
                 && now - lastMessageAt < 250_000_000L) {
             return;

@@ -3,7 +3,6 @@ package com.aristomenis.rareity.client.revenant;
 import java.util.ArrayDeque;
 import java.util.concurrent.Executor;
 
-/** One decoder at a time, with bounded ownership of decoded pages. No Minecraft calls. */
 public final class RevenantPageBuffer<T extends AutoCloseable> implements AutoCloseable {
     @FunctionalInterface
     public interface Decoder<T> { T decode(int page) throws Exception; }
@@ -30,7 +29,7 @@ public final class RevenantPageBuffer<T extends AutoCloseable> implements AutoCl
         if (closed || ready.isEmpty() || ready.peekFirst().index() != page) return null;
         T result = ready.removeFirst().value();
         schedule();
-        return result; // Ownership moves to the caller, which must close it.
+        return result;
     }
 
     public synchronized Exception failure() { return failure; }
@@ -82,11 +81,11 @@ public final class RevenantPageBuffer<T extends AutoCloseable> implements AutoCl
         if (closed) return;
         closed = true;
         while (!ready.isEmpty()) dispose(ready.removeFirst().value());
-        // An in-flight decode closes its own result instead of returning it to this buffer.
+
     }
 
     private static void dispose(AutoCloseable value) {
         try { value.close(); }
-        catch (Exception ignored) { /* Best-effort cleanup of other pages continues. */ }
+        catch (Exception ignored) { }
     }
 }

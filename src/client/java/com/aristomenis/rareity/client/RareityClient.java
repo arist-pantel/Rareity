@@ -25,6 +25,7 @@ public class RareityClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		com.aristomenis.rareity.client.revenant.RevenantClip.initialize();
+		com.aristomenis.rareity.client.tarantula.TarantulaClip.initialize();
 		RodTextures.initialize();
 		FishingPrices.initialize();
 		CorpsePrices.initialize();
@@ -46,6 +47,7 @@ public class RareityClient implements ClientModInitializer {
 		CorpseDropDetector.register(manager);
 		ScathaDetector.register(manager);
 		GhostDetector.register(manager);
+		com.aristomenis.rareity.client.slayer.SlayerDropDetector.register(manager);
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register(
 				client -> {

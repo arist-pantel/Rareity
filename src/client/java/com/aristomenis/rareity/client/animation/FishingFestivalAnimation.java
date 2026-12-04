@@ -58,7 +58,6 @@ public final class FishingFestivalAnimation implements DropAnimation {
         this.drop = drop;
         this.preview = preview;
 
-        // Capture the rod when this animation is created,
         this.rodSnapshot = RodCache.capture();
     }
 
@@ -97,7 +96,6 @@ public final class FishingFestivalAnimation implements DropAnimation {
 
         int centerX = graphics.guiWidth() / 2;
 
-        // Slide the animation upward during its entrance.
         double entrance = Math.min(time / 0.35, 1.0);
 
         int slideOffset = (int) Math.round(
@@ -224,7 +222,6 @@ public final class FishingFestivalAnimation implements DropAnimation {
                 0xCC145A85
         );
 
-        // Moving surface segments.
         for (int i = 0; i < 14; i++) {
             int x = centerX - 70 + i * 10;
 
@@ -325,7 +322,6 @@ public final class FishingFestivalAnimation implements DropAnimation {
                 );
 
             } else {
-                // Replace the bobber with the caught reward
                 double itemX = landingX
                         + (centerX - landingX) * reel;
 
@@ -392,7 +388,6 @@ public final class FishingFestivalAnimation implements DropAnimation {
             }
         }
 
-        // Draw the clean rod texture around its handle.
         graphics.pose().pushMatrix();
 
         try {

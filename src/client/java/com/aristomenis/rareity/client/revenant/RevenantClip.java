@@ -23,7 +23,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Native 720p sheets: asynchronous PNG decoding, render-thread uploads, bounded memory. */
 public final class RevenantClip {
     public static final int FPS = 60, FRAME_COUNT = 468;
     public static final int FRAME_WIDTH = 1280, FRAME_HEIGHT = 720;
@@ -55,7 +54,6 @@ public final class RevenantClip {
                 String.format(Locale.ROOT, "textures/revenant/intro_hd/page_%03d.png", page));
     }
 
-    /** Call once from RareityClient.onInitializeClient(). */
     public static void initialize() {
         if (initialized) return;
         initialized = true;
@@ -90,7 +88,6 @@ public final class RevenantClip {
                 + (lastError.isEmpty() ? "" : "; last error: " + lastError);
     }
 
-    /** Kept for existing preview/replay commands. Never loads all 117 textures. */
     public static void preload() {}
 
     public static Player begin() {
@@ -129,11 +126,9 @@ public final class RevenantClip {
         public boolean aborted() { return aborted; }
         public boolean failed() { return failed; }
 
-        /** Playback waits for a missing sheet; the shot and smoke share this same clock. */
         public void advance(double delta) {
             if (closed) return;
             if (pages.failure() != null) { fail(pages.failure()); return; }
-            // At most one page transition per GUI extraction. Older textures remain valid.
             double target = Math.min(DURATION_SECONDS,
                     Math.min(seconds + Math.max(0, delta),
                             (currentPage + 2) * (double) FRAMES_PER_PAGE / FPS - 1e-6));
@@ -157,7 +152,6 @@ public final class RevenantClip {
                     Identifier name = Identifier.fromNamespaceAndPath("rareity",
                             "dynamic/revenant_hd/" + id + "/" + wanted);
                     textures.register(name, texture);
-                    // Release only a texture last drawn in an earlier extraction, never this one.
                     if (previousTexture != null) textures.release(previousTexture);
                     previousTexture = currentTexture;
                     currentTexture = name;

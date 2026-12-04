@@ -160,7 +160,6 @@ public final class FishingRewardAssets {
                 graphics.item(pet(), -8, -8);
 
             } else {
-                // Fallback if the official texture is not ready.
                 graphics.item(
                         new ItemStack(Items.GHAST_TEAR),
                         -8,

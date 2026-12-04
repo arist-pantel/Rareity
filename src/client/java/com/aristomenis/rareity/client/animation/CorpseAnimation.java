@@ -9,25 +9,19 @@ import java.util.Map;
 
 public final class CorpseAnimation implements DropAnimation {
 
-    // Shake settings.
-    // Later, the settings HUD will supply these values.
     private static final double SHAKE_DURATION_SECONDS = 1.75;
     private static final double SHAKE_SPEED = 12.0; // Cycles per second.
     private static final double SHAKE_STRENGTH = 4.0; // GUI pixels.
 
-    // Begin shaking after the third pickaxe strike.
     private static final double SHAKE_START_TIME = 2.60;
 
-    // Automatically explode when the shaking finishes.
     private static final double BREAK_TIME =
             SHAKE_START_TIME + SHAKE_DURATION_SECONDS;
 
-    // Keep the reward visible after the explosion.
     private static final double DURATION =
             BREAK_TIME + 2.35;
     private static final double IMPACT_VISUAL_DELAY = 0.10;
 
-    // Read the texture directly rather than rendering a held SkyBlock item.
     private static final Identifier PICKAXE =
             Identifier.withDefaultNamespace(
                     "textures/item/diamond_pickaxe.png"
@@ -76,7 +70,6 @@ public final class CorpseAnimation implements DropAnimation {
 
         int centerX = graphics.guiWidth() / 2;
 
-        // The bottom of the ice sits above the hotbar.
         int entranceOffset = (int) Math.round(
                 16 * (1.0 - smooth(time / 0.3))
         );
@@ -97,8 +90,6 @@ public final class CorpseAnimation implements DropAnimation {
                 }
             }
 
-            // Build up a stronger shake immediately before the explosion.
-            // Shake continuously, building in strength before the explosion.
             if (time >= SHAKE_START_TIME && time < BREAK_TIME) {
                 double shakeElapsed = time - SHAKE_START_TIME;
 
@@ -144,8 +135,6 @@ public final class CorpseAnimation implements DropAnimation {
                     (time - (DURATION - 0.4)) / 0.4
             );
 
-            // Freeze the winner at reveal time, giving the background cache
-            // the whole introduction to finish loading its prices.
             if (selection == null) {
                 var prices = CorpsePrices.snapshot();
                 selection = CorpseSelection.choose(loot, drop -> {
@@ -178,7 +167,6 @@ public final class CorpseAnimation implements DropAnimation {
                 }
             }
 
-            // Draw smoke last so the reward emerges through it.
             drawSmoke(graphics, centerX, centerY, time);
         }
     }
@@ -188,14 +176,12 @@ public final class CorpseAnimation implements DropAnimation {
             int x,
             int y
     ) {
-        // Rear interior of the ice.
         graphics.fill(
                 x - 32, y - 44,
                 x + 25, y + 39,
                 0x99447799
         );
 
-        // A blocky frozen corpse silhouette.
         graphics.fill(
                 x - 12, y - 32,
                 x + 8, y - 13,
@@ -232,21 +218,18 @@ public final class CorpseAnimation implements DropAnimation {
                 0xFF2C4053
         );
 
-        // Frozen blue visor.
         graphics.fill(
                 x - 9, y - 22,
                 x + 6, y - 19,
                 0xFF8ACCE8
         );
 
-        // Translucent front face.
         graphics.fill(
                 x - 32, y - 39,
                 x + 25, y + 40,
                 0x507BC7EA
         );
 
-        // Sloping top face, drawn in horizontal strips.
         for (int row = 0; row < 10; row++) {
             int inset = 10 - row;
 
@@ -259,7 +242,6 @@ public final class CorpseAnimation implements DropAnimation {
             );
         }
 
-        // Right face.
         for (int column = 0; column < 10; column++) {
             graphics.fill(
                     x + 25 + column,
@@ -270,7 +252,6 @@ public final class CorpseAnimation implements DropAnimation {
             );
         }
 
-        // Bright edges.
         drawLine(graphics, x - 32, y - 39,
                 x + 25, y - 39, 0xDDE0F8FF);
 
@@ -298,7 +279,6 @@ public final class CorpseAnimation implements DropAnimation {
         drawLine(graphics, x + 25, y + 40,
                 x + 35, y + 30, 0xBBD4F2FF);
 
-        // Frost streaks.
         graphics.fill(
                 x - 28, y - 34,
                 x - 26, y + 29,
@@ -325,7 +305,6 @@ public final class CorpseAnimation implements DropAnimation {
         int originX = x + 10;
         int originY = y - 5;
 
-        // Each hit adds more branches.
         int branches = hits * 4;
 
         for (int i = 0; i < branches; i++) {
@@ -451,7 +430,6 @@ public final class CorpseAnimation implements DropAnimation {
 
         double progress = age / lifetime;
 
-        // Thick initially, then clear away to reveal the item.
         double opacity = 1.0 - smooth(
                 (age - 0.18) / (lifetime - 0.18)
         );
@@ -463,7 +441,6 @@ public final class CorpseAnimation implements DropAnimation {
         }
 
         for (int i = 0; i < 90; i++) {
-            // Fixed variation keeps each puff moving consistently.
             double angle = i * 2.3999632297;
 
             double startRadius = 5 + (i % 8) * 3;
