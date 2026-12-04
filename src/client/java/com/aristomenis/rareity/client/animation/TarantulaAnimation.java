@@ -1,19 +1,25 @@
 package com.aristomenis.rareity.client.animation;
 
+import com.aristomenis.rareity.client.settings.AnimationEvent;
+import com.aristomenis.rareity.client.settings.AnimationSettings.Playback;
+
 import com.aristomenis.rareity.client.tarantula.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 
 public final class TarantulaAnimation implements DropAnimation {
-    private static final double INTRO_SPEED = 1.0;
+    private Playback playback;
+
+    @Override
+    public AnimationEvent event() { return AnimationEvent.TARANTULA; }
+
     private static final double SMOKE_SECONDS = 3.0;
-    private static final double REWARD_HOLD_SECONDS = 3.0;
     private static final int SMOKE_COUNT = 180;
     private static final float IMPACT_VOLUME = 0.45F;
-    private static final double[] IMPACTS = {2.65 / INTRO_SPEED, 4.70 / INTRO_SPEED, 6.95 / INTRO_SPEED};
-    private static final double REVEAL_AT = TarantulaClip.REVEAL_SECONDS / INTRO_SPEED;
-    private static final double END_AT = REVEAL_AT + SMOKE_SECONDS + REWARD_HOLD_SECONDS;
+    private static final double[] IMPACTS = {2.65, 4.70, 6.95};
+    private static final double REVEAL_AT = TarantulaClip.REVEAL_SECONDS;
+    private double endAt() { return REVEAL_AT + SMOKE_SECONDS + playback.holdOnTimeline(); }
 
     private final TarantulaDrop drop;
     private long lastFrameNanos;
@@ -32,7 +38,8 @@ public final class TarantulaAnimation implements DropAnimation {
         this.quantity = quantity;
     }
 
-    @Override public void start() {
+    @Override public void start(Playback playback) {
+        this.playback = playback;
         TarantulaRewards.warm(drop);
         stop();
         clip = TarantulaClip.begin();
@@ -46,7 +53,7 @@ public final class TarantulaAnimation implements DropAnimation {
     }
 
     @Override public boolean isFinished() {
-        return elapsed >= END_AT || (clip != null && clip.aborted());
+        return elapsed >= endAt() || (clip != null && clip.aborted());
     }
 
     @Override public void render(GuiGraphicsExtractor graphics) {
@@ -54,19 +61,19 @@ public final class TarantulaAnimation implements DropAnimation {
         long now = System.nanoTime();
         double delta = Math.min(0.1, Math.max(0, (now - lastFrameNanos) / 1_000_000_000.0));
         lastFrameNanos = now;
-        if (elapsed < TarantulaClip.DURATION_SECONDS / INTRO_SPEED) {
-            clip.advance(delta * INTRO_SPEED);
+        if (elapsed < TarantulaClip.DURATION_SECONDS) {
+            clip.advance(delta * playback.speed());
             if (clip.failed()) {
                 // A broken clip must not swallow a real reward.
-                elapsed = Math.max(elapsed, REVEAL_AT + 0.55);
+                elapsed = Math.max(elapsed + delta * playback.speed(), REVEAL_AT + 0.55);
                 playedImpacts = IMPACTS.length;
             } else {
-                elapsed = clip.seconds() / INTRO_SPEED;
+                elapsed = clip.seconds();
             }
         } else {
-            elapsed += delta;
+            elapsed += delta * playback.speed();
         }
-        if (elapsed >= END_AT) return;
+        if (elapsed >= endAt()) return;
 
         // Cover the full screen, preserving aspect ratio (crop edges on other ratios).
         double videoScale = Math.max(graphics.guiWidth() / (double) TarantulaClip.FRAME_WIDTH,
@@ -87,18 +94,18 @@ public final class TarantulaAnimation implements DropAnimation {
 
         while (playedImpacts < IMPACTS.length && elapsed >= IMPACTS[playedImpacts]) {
             int impact = playedImpacts++;
-            if (elapsed - IMPACTS[impact] < 0.25 && IMPACT_VOLUME > 0) {
+            if (elapsed - IMPACTS[impact] < 0.25 && playback.volume() > 0) {
                 var event = impact == 2
                         ? net.minecraft.sounds.SoundEvents.TURTLE_EGG_BREAK
                         : net.minecraft.sounds.SoundEvents.TURTLE_EGG_CRACK;
                 Minecraft.getInstance().getSoundManager().play(
-                        SimpleSoundInstance.forUI(event, 1.0F, IMPACT_VOLUME));
+                        SimpleSoundInstance.forUI(event, 1.0F, IMPACT_VOLUME * playback.volume()));
             }
         }
 
         if (smokeAge >= 0.75) {
             double enter = smooth((smokeAge - 0.75) / 0.7);
-            double fade = 1 - smooth((elapsed - END_AT + 0.4) / 0.4);
+            double fade = 1 - smooth((elapsed - endAt() + 0.4) / 0.4);
             int alpha = (int) (255 * enter * fade);
             float iconScale = (float) (3.0 * enter * fade);
             TarantulaRewards.render(graphics, drop, centerX, centerY, iconScale);

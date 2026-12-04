@@ -1,5 +1,8 @@
 package com.aristomenis.rareity.client.animation;
 
+import com.aristomenis.rareity.client.settings.AnimationEvent;
+import com.aristomenis.rareity.client.settings.AnimationSettings.Playback;
+
 import com.aristomenis.rareity.client.item.RodCache;
 import com.aristomenis.rareity.client.reward.FishingDrop;
 import com.aristomenis.rareity.client.reward.FishingPrices;
@@ -14,8 +17,13 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public final class FishingFestivalAnimation implements DropAnimation {
+    private Playback playback;
 
-    private static final double DURATION = 6.2;
+    @Override
+    public AnimationEvent event() { return AnimationEvent.FISHING; }
+
+
+    private double endAt() { return INTRO + playback.holdOnTimeline(); }
     private static final double INTRO = 2.6;
 
     private static final float HANDLE_X = 1.5F;
@@ -62,7 +70,8 @@ public final class FishingFestivalAnimation implements DropAnimation {
     }
 
     @Override
-    public void start() {
+    public void start(Playback playback) {
+        this.playback = playback;
         Identifier texture = RodTextures.texture(
                 rodSnapshot.get(DataComponents.ITEM_MODEL)
         );
@@ -78,19 +87,19 @@ public final class FishingFestivalAnimation implements DropAnimation {
 
     private double elapsed() {
         return (System.nanoTime() - started)
-                / 1_000_000_000.0;
+                / 1_000_000_000.0 * playback.speed();
     }
 
     @Override
     public boolean isFinished() {
-        return elapsed() >= DURATION;
+        return elapsed() >= endAt();
     }
 
     @Override
     public void render(GuiGraphicsExtractor graphics) {
         double time = elapsed();
 
-        if (time >= DURATION) {
+        if (time >= endAt()) {
             return;
         }
 
@@ -127,8 +136,8 @@ public final class FishingFestivalAnimation implements DropAnimation {
 
         double exit = smooth(
                 time,
-                DURATION - 0.35,
-                DURATION
+                endAt() - 0.35,
+                endAt()
         );
 
         float iconScale = (float) (2.0 * (1.0 - exit));

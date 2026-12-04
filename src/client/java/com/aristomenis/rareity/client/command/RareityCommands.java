@@ -15,6 +15,9 @@ import com.aristomenis.rareity.client.tarantula.TarantulaCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 
+import com.aristomenis.rareity.client.settings.AnimationSettings;
+import com.aristomenis.rareity.client.settings.SettingsScreen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 public final class RareityCommands {
@@ -22,7 +25,7 @@ public final class RareityCommands {
     private RareityCommands() {
     }
 
-    public static void register(AnimationManager manager) {
+    public static void register(AnimationManager manager, AnimationSettings settings) {
         ClientCommandRegistrationCallback.EVENT.register(
                 (dispatcher, context) -> {
                     var test = ClientCommands.literal("test")
@@ -105,6 +108,11 @@ public final class RareityCommands {
                     dispatcher.register(
                             ClientCommands.literal("rareity")
                                     .then(test)
+                                    .then(ClientCommands.literal("settings").executes(command -> {
+                                        Minecraft client = Minecraft.getInstance();
+                                        client.schedule(() -> client.gui.setScreen(new SettingsScreen(manager, settings)));
+                                        return 1;
+                                    }))
                                     .then(drops)
                                     .then(CorpseCommands.tools())
                                     .then(ScathaCommands.tools())

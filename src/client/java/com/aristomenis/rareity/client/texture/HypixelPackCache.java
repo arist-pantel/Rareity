@@ -238,12 +238,6 @@ public final class HypixelPackCache {
             }
         }
 
-        if (rods.isEmpty()) {
-            throw new IOException(
-                    "No supported clean cast rod textures found"
-            );
-        }
-
         return Map.copyOf(rods);
     }
 

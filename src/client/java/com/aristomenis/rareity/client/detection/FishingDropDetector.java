@@ -318,7 +318,7 @@ public final class FishingDropDetector {
             );
         }
 
-        manager.enqueue(
+        manager.enqueueReplay(
                 new FishingFestivalAnimation(
                         parsed.drop(),
                         true

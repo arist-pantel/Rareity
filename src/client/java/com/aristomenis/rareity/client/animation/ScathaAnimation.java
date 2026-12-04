@@ -1,5 +1,8 @@
 package com.aristomenis.rareity.client.animation;
 
+import com.aristomenis.rareity.client.settings.AnimationEvent;
+import com.aristomenis.rareity.client.settings.AnimationSettings.Playback;
+
 import com.aristomenis.rareity.client.scatha.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,9 +12,13 @@ import java.util.Random;
 
 
 public final class ScathaAnimation implements DropAnimation {
+    private Playback playback;
+
+    @Override
+    public AnimationEvent event() { return AnimationEvent.SCATHA; }
+
     private static final double INTRO_SECONDS = 1.15;
     private static final double SPIN_SECONDS = 3.8;
-    private static final double REVEAL_SECONDS = 3.2;
     private static final int PARTICLES_RARE = 90;
     private static final int PARTICLES_EPIC = 140;
     private static final int PARTICLES_LEGENDARY = 200;
@@ -35,13 +42,14 @@ public final class ScathaAnimation implements DropAnimation {
         reel = new ScathaReel(result, random);
         particleSeed = random.nextLong();
     }
-    @Override public void start() {
+    @Override public void start(Playback playback) {
+        this.playback = playback;
         ScathaAssets.warmHeads();
         revealAt = REVEAL_AT;
         started = System.nanoTime();
     }
-    private double elapsed() { return (System.nanoTime() - started) / 1_000_000_000.0; }
-    @Override public boolean isFinished() { return started != 0 && elapsed() >= revealAt + REVEAL_SECONDS; }
+    private double elapsed() { return (System.nanoTime() - started) / 1_000_000_000.0 * playback.speed(); }
+    @Override public boolean isFinished() { return started != 0 && elapsed() >= revealAt + playback.holdOnTimeline(); }
 
     public boolean upgradePet(ScathaDrop rarity) {
         if (rarity == null || !rarity.pet()) return false;
@@ -54,7 +62,7 @@ public final class ScathaAnimation implements DropAnimation {
 
     @Override public void render(GuiGraphicsExtractor graphics) {
         double time = elapsed();
-        if (time >= revealAt + REVEAL_SECONDS) return;
+        if (time >= revealAt + playback.holdOnTimeline()) return;
         int x = graphics.guiWidth() / 2;
         int y = Math.max(78, graphics.guiHeight() - 115);
         if (time < INTRO_SECONDS) drawOpening(graphics, x, y, time);
@@ -67,7 +75,7 @@ public final class ScathaAnimation implements DropAnimation {
         }
         if (time >= revealAt) {
             double age = time - revealAt;
-            int alpha = (int) Math.round(255 * (1 - smooth((time - (revealAt + REVEAL_SECONDS - 0.3)) / 0.3)));
+            int alpha = (int) Math.round(255 * (1 - smooth((time - (revealAt + playback.holdOnTimeline() - 0.3)) / 0.3)));
             if (result.pet()) {
                 drawCelebration(graphics, x, y, age);
                 int rgb = result == ScathaDrop.RARE ? 0xEEEEEE

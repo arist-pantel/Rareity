@@ -42,3 +42,7 @@ replay_*.log
 
 # Downloaded official resource-pack cache
 .rareity-cache/
+
+# Local diagnostic files
+/2026-10-24-4.log
+/eparate classes

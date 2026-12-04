@@ -83,9 +83,9 @@ public final class RodTextures {
                             LOG.warn("Could not prepare Ghost reward textures", error);
                         }
 
-                        status = "Ready: "
-                                + assets.size()
-                                + " official rod textures"
+                        status = (assets.isEmpty()
+                                ? "Official pack loaded; using vanilla rod"
+                                : "Ready: " + assets.size() + " official rod textures")
                                 + (result.offline()
                                 ? " (offline cache)"
                                 : "");

@@ -21,13 +21,6 @@
 			"com.aristomenis.rareity.client.RareityClient"
 		]
 	},
-	"mixins": [
-		"rareity.mixins.json",
-		{
-			"config": "rareity.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
 		"fabricloader": ">=0.19.5",
 		"minecraft": "~26.2",

@@ -1,5 +1,8 @@
 package com.aristomenis.rareity.client.animation;
 
+import com.aristomenis.rareity.client.settings.AnimationEvent;
+import com.aristomenis.rareity.client.settings.AnimationSettings.Playback;
+
 import com.aristomenis.rareity.client.ghost.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -7,16 +10,20 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public final class GhostAnimation implements DropAnimation {
+    private Playback playback;
+
+    @Override
+    public AnimationEvent event() { return AnimationEvent.GHOST; }
+
     private static final double APPEAR_SECONDS = 0.30;
     private static final double CHARGE_SECONDS = 0.65;
     private static final double SWING_SECONDS = 0.45;
     private static final double SPLIT_SECONDS = 0.65;
-    private static final double HOLD_SECONDS = 3.30;
     private static final float MODEL_SCALE = 3.0F;
     private static final double SWING_AT = APPEAR_SECONDS + CHARGE_SECONDS;
     private static final double CUT_AT = SWING_AT + SWING_SECONDS * 0.45;
     private static final double REVEAL_AT = CUT_AT + SPLIT_SECONDS;
-    private static final double DURATION = REVEAL_AT + HOLD_SECONDS;
+    private double endAt() { return REVEAL_AT + playback.holdOnTimeline(); }
     private static final Identifier CREEPER = Identifier.withDefaultNamespace("textures/entity/creeper/creeper.png");
     private static final Identifier CHARGED = Identifier.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
     private final GhostDrop drop;
@@ -28,13 +35,16 @@ public final class GhostAnimation implements DropAnimation {
         if (quantity < 1) throw new IllegalArgumentException("Positive quantity required");
         this.quantity = quantity;
     }
-    @Override public void start() { started = System.nanoTime(); }
-    private double elapsed() { return (System.nanoTime() - started) / 1_000_000_000.0; }
-    @Override public boolean isFinished() { return elapsed() >= DURATION; }
+    @Override public void start(Playback playback) {
+        this.playback = playback;
+        started = System.nanoTime();
+    }
+    private double elapsed() { return (System.nanoTime() - started) / 1_000_000_000.0 * playback.speed(); }
+    @Override public boolean isFinished() { return elapsed() >= endAt(); }
 
     @Override public void render(GuiGraphicsExtractor graphics) {
         double time = elapsed();
-        if (time >= DURATION) return;
+        if (time >= endAt()) return;
         int x = graphics.guiWidth() / 2;
         int y = Math.max(78, graphics.guiHeight() - 115);
         double split = smooth((time - CUT_AT) / SPLIT_SECONDS);
@@ -50,7 +60,7 @@ public final class GhostAnimation implements DropAnimation {
         if (time >= CUT_AT) drawCut(graphics, x, y, time - CUT_AT);
         if (time >= CUT_AT + 0.18) {
             double enter = smooth((time - CUT_AT - 0.18) / Math.max(0.1, SPLIT_SECONDS - 0.18));
-            double fade = 1 - smooth((time - DURATION + 0.35) / 0.35);
+            double fade = 1 - smooth((time - endAt() + 0.35) / 0.35);
             float iconY = y - 12 + (float) (14 * (1 - enter));
             GhostAssets.render(graphics, drop, x, iconY, (float) (2.2 * enter * fade));
             int alpha = (int) Math.round(255 * enter * fade);

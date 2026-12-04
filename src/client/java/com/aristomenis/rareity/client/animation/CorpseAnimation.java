@@ -1,5 +1,8 @@
 package com.aristomenis.rareity.client.animation;
 
+import com.aristomenis.rareity.client.settings.AnimationEvent;
+import com.aristomenis.rareity.client.settings.AnimationSettings.Playback;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -8,6 +11,11 @@ import com.aristomenis.rareity.client.corpse.*;
 import java.util.Map;
 
 public final class CorpseAnimation implements DropAnimation {
+    private Playback playback;
+
+    @Override
+    public AnimationEvent event() { return AnimationEvent.CORPSE; }
+
 
     private static final double SHAKE_DURATION_SECONDS = 1.75;
     private static final double SHAKE_SPEED = 12.0; // Cycles per second.
@@ -18,8 +26,7 @@ public final class CorpseAnimation implements DropAnimation {
     private static final double BREAK_TIME =
             SHAKE_START_TIME + SHAKE_DURATION_SECONDS;
 
-    private static final double DURATION =
-            BREAK_TIME + 2.35;
+    private double endAt() { return BREAK_TIME + playback.holdOnTimeline(); }
     private static final double IMPACT_VISUAL_DELAY = 0.10;
 
     private static final Identifier PICKAXE =
@@ -44,7 +51,8 @@ public final class CorpseAnimation implements DropAnimation {
     }
 
     @Override
-    public void start() {
+    public void start(Playback playback) {
+        this.playback = playback;
         selection = null;
         CorpsePrices.refreshIfNeeded();
         startedNanos = System.nanoTime();
@@ -52,19 +60,19 @@ public final class CorpseAnimation implements DropAnimation {
 
     private double elapsedSeconds() {
         return (System.nanoTime() - startedNanos)
-                / 1_000_000_000.0;
+                / 1_000_000_000.0 * playback.speed();
     }
 
     @Override
     public boolean isFinished() {
-        return elapsedSeconds() >= DURATION;
+        return elapsedSeconds() >= endAt();
     }
 
     @Override
     public void render(GuiGraphicsExtractor graphics) {
         double time = elapsedSeconds();
 
-        if (time >= DURATION) {
+        if (time >= endAt()) {
             return;
         }
 
@@ -132,7 +140,7 @@ public final class CorpseAnimation implements DropAnimation {
             );
 
             double fade = 1.0 - smooth(
-                    (time - (DURATION - 0.4)) / 0.4
+                    (time - (endAt() - 0.4)) / 0.4
             );
 
             if (selection == null) {

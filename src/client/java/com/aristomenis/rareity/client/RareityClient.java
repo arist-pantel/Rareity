@@ -13,6 +13,8 @@ import com.aristomenis.rareity.client.reward.FishingRewardAssets;
 import com.aristomenis.rareity.client.texture.RodTextures;
 import com.aristomenis.rareity.client.detection.FishingDropDetector;
 
+import com.aristomenis.rareity.client.settings.AnimationSettings;
+import com.aristomenis.rareity.client.settings.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -31,7 +33,9 @@ public class RareityClient implements ClientModInitializer {
 		CorpsePrices.initialize();
 		RodCache.register();
 
-		AnimationManager manager = new AnimationManager();
+		AnimationSettings settings = new AnimationSettings();
+		AnimationManager manager = new AnimationManager(settings);
+		SettingsScreen.registerKey(manager, settings);
 
 		HudElementRegistry.attachElementBefore(
 				VanillaHudElements.CHAT,
@@ -42,7 +46,7 @@ public class RareityClient implements ClientModInitializer {
 				manager::render
 		);
 
-		RareityCommands.register(manager);
+		RareityCommands.register(manager, settings);
 		FishingDropDetector.register(manager);
 		CorpseDropDetector.register(manager);
 		ScathaDetector.register(manager);
@@ -51,6 +55,7 @@ public class RareityClient implements ClientModInitializer {
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register(
 				client -> {
+					settings.save();
 					RodTextures.close();
 					FishingRewardAssets.close();
 					FishingPrices.close();
